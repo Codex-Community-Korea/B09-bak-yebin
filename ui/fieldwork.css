@@ -40,6 +40,43 @@ dialog.develop{background:none;overflow:visible;border:0;box-shadow:none;padding
 .instant input{background:none;border:0;border-bottom:1px solid #ada18c;font:23px Letter,var(--game-font);color:#243956;grid-column:1}
 .instant button{grid-column:2;grid-row:2/4;color:var(--teal)}
 .instant kbd{color:inherit;border-color:currentColor}
+/* The report and seal arrive as one sheet, then travel to the board. */
+#modal[data-page=autopsy]{opacity:1;transform:none;transition:none}
+#modal[data-page=autopsy]:not(.filing)::backdrop{background:#06090dba}
+.autopsy{width:min(62vh,76vw,640px);container-type:inline-size;position:relative}
+.autopsy>p,.autopsy>button{
+  position:absolute;left:50%;translate:-50% 0;white-space:nowrap;margin:0;
+  color:#fff8e7;text-shadow:0 2px 6px #000;font:clamp(18px,2.5vh,27px)/1.5 var(--game-font)
+}
+.autopsy>p{bottom:calc(100% + 2.2vh)}
+.autopsy>button{top:calc(100% + 1.2vh);font-size:clamp(16px,2vh,21px)}
+#modal .autopsy>button:hover{background:#fff2;color:#fff}
+.autopsy>button:focus-visible{outline-color:var(--warm)}
+.autopsy-sheet{
+  padding:8% 8.5% 7%;aspect-ratio:10/13;position:relative;color:#202d31;
+  background:var(--fibre,none) center/540px,linear-gradient(108deg,#eee7d5,#fcf8eb 19%,#f4efdd 84%,#e8e1d0);
+  background-blend-mode:soft-light;
+  box-shadow:0 2px 1px #b7a88e,0 16px 56px #0009
+}
+.autopsy-sheet .row{font-size:3cqw;color:#364e50;border-bottom:.45cqw solid;padding-bottom:1.7cqw}
+.autopsy-sheet h2{font:7cqw/2 var(--game-font);text-align:center;letter-spacing:.13em;border-bottom:1px solid}
+.autopsy-sheet dl{display:grid;grid-template-columns:23% 1fr;margin:6cqw 0;border:1px solid #596260;font-size:4cqw}
+.autopsy-sheet dl>*{padding:1.5cqw 3cqw;margin:0}
+.autopsy-sheet dt{background:#334a4511;border-right:1px solid #596260;text-align:center}
+.autopsy-sheet dl>*:nth-child(n+3){border-top:1px solid #596260}
+.autopsy-sheet h3{margin:0;padding-bottom:1.5cqw;font:4.3cqw var(--game-font);color:#26494a;border-bottom:1px solid}
+.autopsy-sheet p{font-size:4.15cqw;line-height:1.68;margin:3.5cqw 0 0;text-wrap:pretty}
+.autopsy-sheet .seal{position:absolute;bottom:6%;right:9%;color:#a1372ce0;border:.6cqw double;rotate:-8deg;padding:.15em .55em;font:4.5cqw var(--game-font);letter-spacing:.08em}
+.filing .autopsy>:is(p,button){opacity:0;transition:opacity .11s}
+@media(prefers-reduced-motion:no-preference){
+  .autopsy>p{animation:result-notice .2s ease-out}
+  .autopsy>button{animation:result-notice .14s .36s backwards}
+  .autopsy-sheet{animation:result-sheet .48s cubic-bezier(.2,.76,.23,1) both}
+  .autopsy-sheet .seal{animation:result-seal .15s .41s var(--ease) backwards}
+  @keyframes result-notice{from{opacity:0}}
+  @keyframes result-sheet{from{opacity:0;transform:perspective(1400px) translate3d(4%,38vh,-160px) rotateX(24deg) rotate(-7deg)} 38%{opacity:1}}
+  @keyframes result-seal{from{opacity:0;transform:scale(1.65)}}
+}
 /* One tool, one working surface */
 dialog.tablet{width:min(89vw,1000px);height:min(87dvh,866px);--gutter:clamp(20px,3.1vh,40px)}
 dialog[data-page=compare]{width:min(94vw,1350px)}

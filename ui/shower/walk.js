@@ -35,7 +35,7 @@ export function walk(start,blocked,layout,step){
     const x=pos.x,z=pos.z
     if(clear(pos.x+dx,pos.z))pos.x+=dx
     if(clear(pos.x,pos.z+dz))pos.z+=dz
-    step?.(Math.hypot(pos.x-x,pos.z-z),now)
+    step?.(Math.hypot(pos.x-x,pos.z-z),now,pos,ahead)
     eye.position.y=Math.min(1.62,eye.position.y+speed*.34)
     return true
   }

@@ -77,6 +77,39 @@ function library(state,portraits){
   return items
 }
 
+function vacantSpot(board,info,item,area){
+  const [w,h]=size(item)
+  const right=area.x+area.dx,top=area.y-area.dy
+  let best,score=Infinity
+  // Fill the upper right first, preserving the player's arrangement.
+  const sx=Math.max(35,area.dx/7),sy=Math.max(30,area.dy/6)
+  for(let i=-6;i<=14;i++)for(let j=-5;j<=12;j++){
+    const x=right-i*sx,y=top+j*sy
+    const overflow=Math.max(0,Math.abs(x-area.x)-area.dx)+Math.max(0,Math.abs(y-area.y)-area.dy)
+    let penalty=Math.hypot(x-right,y-top)+overflow*12
+    for(const c of board.cards){
+      const [cw,ch]=size(info(c))
+      penalty+=Math.max(0,(cw+w)/2+20-Math.abs(x-c.x))*Math.max(0,(ch+h)/2+20-Math.abs(y+h/2-c.y-ch/2))
+    }
+    if(penalty<score){score=penalty;best={x,y}}
+  }
+  return best
+}
+
+// Pin the report near Wang's photograph without moving any existing cards.
+export function pinExamination(state,portraits){
+  const board=state.board??=startingBoard()
+  removePrefill(board)
+  if(board.cards.some(c=>c.id==='e49'))return
+  const source=library(state,portraits)
+  const info=c=>source.get(c.id)||{kind:'note'}
+  const victim=board.cards.find(c=>c.id==='p0')||{x:0,y:-267}
+  const area={x:victim.x,y:victim.y+32,dx:270,dy:32}
+  const {x,y}=vacantSpot(board,info,source.get('e49'),area)
+  board.cards.push(card('e49',x,y,-2))
+  if(board.camera)board.focusId='e49'
+}
+
 export function openBoard({root,state,save,portraits,icon,gestures,focusId}){
   const source=library(state,portraits)
   const board=state.board??=startingBoard()
@@ -306,21 +339,8 @@ export function openBoard({root,state,save,portraits,icon,gestures,focusId}){
     position()
   }
   function vacant(item){
-    const [w,h]=size(item),area=freeArea(item)
-    const right=area.x+area.dx,top=area.y-area.dy
-    let best,score=Infinity
-    // Fill the upper right first, preserving the player's arrangement.
-    const sx=Math.max(35,area.dx/7),sy=Math.max(30,area.dy/6)
-    for(let i=-6;i<=14;i++)for(let j=-5;j<=12;j++){
-      const x=right-i*sx,y=top+j*sy
-      const overflow=Math.max(0,Math.abs(x-area.x)-area.dx)+Math.max(0,Math.abs(y-area.y)-area.dy)
-      let penalty=Math.hypot(x-right,y-top)+overflow*12
-      for(const c of board.cards){
-        const [cw,ch]=size(info(c))
-        penalty+=Math.max(0,(cw+w)/2+20-Math.abs(x-c.x))*Math.max(0,(ch+h)/2+20-Math.abs(y+h/2-c.y-ch/2))
-      }
-      if(penalty<score){score=penalty;best={x,y}}
-    }
+    const area=freeArea(item)
+    const best=vacantSpot(board,info,item,area)
     bringIntoView(best,area)
     return best
   }
@@ -659,6 +679,8 @@ ${item.sub?'<strong>'+text(item.sub)+'</strong>':''}${item.body?'<p>'+text(item.
   paint()
   if(camera)position()
   else fit()
+  focusId??=board.focusId
+  delete board.focusId
   if(focusId&&source.has(focusId))add(focusId)
   guide()
   return {

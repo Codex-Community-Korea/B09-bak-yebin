@@ -15,7 +15,7 @@ export function createView(canvas,start,signal,removed=()=>false,isClue,practice
   const camera=new T.PerspectiveCamera(46,1,.06,40)
   const clamp=T.MathUtils.clamp
   let set,frame,attentionTimer,fit,id,drag,base={x:0,y:1.09,zoom:1}, markers=[],room
-  let walker,step,objects,photoData,expression
+  let walker,step,objects,photoData,expression,witness
   const fixtures={},audio=roomSound(signal,fixtures)
   const pointers=new Map()
   let pinch=0,path,travel,land,standby,prepIdle,settle
@@ -165,6 +165,10 @@ export function createView(canvas,start,signal,removed=()=>false,isClue,practice
       else path=null
     }
     clearTimeout(attentionTimer)
+    if(witness&&!document.querySelector('dialog[open]')&&witness.gesture(now,reduced.matches)){
+      renderer.shadowMap.needsUpdate=true
+      update()
+    }
     const idle=set.scene.userData.attention?.(id===90,now,expression)
     if(idle===0){
       renderer.shadowMap.needsUpdate=true
@@ -384,7 +388,10 @@ export function createView(canvas,start,signal,removed=()=>false,isClue,practice
     cancel(e)
     if(!tap)return
     if(secondary)return signal('back')
-    if(capture&&!isClue(objects.hoverAt(e.clientX,e.clientY)?.action))return startLook()
+    if(capture){
+      const action=objects.hoverAt(e.clientX,e.clientY)?.action
+      if(!isClue(action)&&!(witness&&action==='go0'))return startLook()
+    }
     if(paused&&!id)return
     objects?.pick(e.clientX,e.clientY)
   }
@@ -398,13 +405,13 @@ export function createView(canvas,start,signal,removed=()=>false,isClue,practice
   addEventListener('resize',resize)
   addEventListener('keyup',e=>walker?.release(e.code))
   addEventListener('blur',()=>{objects?.release();releaseLook();drag=null;pointers.clear()})
-  function reset(){objects?.measure(0);walker?.reset();base={x:0,y:1.09,zoom:1};focus(null)}
+  function reset(){objects?.measure(0);walker?.reset(witness?'welcome':'entry');base={x:0,y:1.09,zoom:1};focus(null)}
   return {
     sightline(name){
       if(!objects?.measuring)return
       walker.reset(name);base.zoom=1;update()
     },
-    audio,pan,reset,frameInterview,moveTo,startLook,releaseLook,
+    audio,pan,reset,frameInterview,moveTo,startLook,releaseLook,update,
     cursor(value){
       paused=value
       if(paused)releaseLook()
@@ -413,9 +420,10 @@ export function createView(canvas,start,signal,removed=()=>false,isClue,practice
     get crossing(){return !!travel},
     stop(code){walker?.release(code)},
     walk(code){if(walker&&!id&&!travel&&!land&&!path){walker.key(code);update()}},
-    enter(n){
+    enter(n,intro){
       if(n===room)return
       const old=room
+      witness?.leave()
       closePreview()
       objects?.dispose();objects=null;drag=null;pointers.clear()
       cancelPrep()
@@ -431,9 +439,12 @@ export function createView(canvas,start,signal,removed=()=>false,isClue,practice
       const state=fixtures[n]??={}
       set.sound=audio.enter(n,set)
       objects=interaction(set,renderer,camera,state,signal,update,removed)
-      walker=walk(n===1&&old!=null&&set.poses['from'+old]?'from'+old:start,objects.blocked,set.layout,(distance,now)=>{
-        if(distance>0)practice('walk')
+      witness=intro&&n===1?set.layout.meetBae():null
+      const pose=witness?'welcome':n===1&&old!=null&&set.poses['from'+old]?'from'+old:start
+      walker=walk(pose,objects.blocked,witness?.layout||set.layout,(distance,now,pos,ahead)=>{
+        if(distance>0)practice('walk',pos)
         audio.walk(distance,now)
+        if(witness&&ahead>0&&distance>0&&witness.atDoor(pos))signal({to:0})
       })
       start='entry'
       renderer.toneMapping=T.ACESFilmicToneMapping

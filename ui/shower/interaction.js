@@ -69,8 +69,48 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
     second.rotation.x=-.39*ease(clamp((amount-.21)/.79,0,1))
     top.rotation.x=-.87*ease(clamp(amount/.86,0,1))
   }
+  // Shelf volumes and handed-in evidence use the same lit inspection pass as room props.
+  function holdRecord(record){
+    if(held)restore()
+    const {obj,size}=record
+    const slot=focus===102&&actions.get(102)?.volumes?.get(record.id)
+    const previous={scale,target,panX,panY}
+    if(slot){
+      slot.visible=false
+      slot.updateWorldMatrix(true,false)
+      const point=slot.localToWorld(V(0,.155,0)).project(camera)
+      startPoint.set(point.x*innerWidth/innerHeight*.4,point.y*.4,-1.16)
+      startRotation.copy(camera.quaternion).invert().multiply(slot.getWorldQuaternion(new T.Quaternion()))
+        .multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2))
+    }else{
+      startPoint.set(.01,-.22,-.76)
+      startRotation.setFromEuler(angle.set(.32,-.42,-.1))
+    }
+    progress=0;turn=null;scale=target=1;panX=panY=0
+    orientation.setFromEuler(angle.set(.035,-.045,0))
+    pivot.add(obj)
+    held={obj,record,slot,size,previous,front:orientation.clone(),name:'record'}
+    dirty();update()
+    return {
+      hit:(x,y)=>targetAt(x,y).hit,
+      face:()=>facing().z,
+      reset:(factor=1,y=0)=>{
+        scale=target=factor;panX=0;panY=y
+        orientation.copy(held.front);turn=null;update()
+      },
+      close(){if(held?.record===record){restore();update()}}
+    }
+  }
   function restore(){
     if(!held)return
+    if(held.record){
+      pivot.remove(held.obj)
+      if(held.slot)held.slot.visible=true
+      ;({scale,target,panX,panY}=held.previous)
+      held.record.dispose()
+      held=null;turn=null;progress=0;dirty()
+      return
+    }
     const {obj,parent,position,rotation,contacts}=held
     if(!focus)set.sound('put',held.name)
     held.fabric?.restore();dragDepth=0;pull=null
@@ -130,7 +170,6 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
     startPoint.x=center.x;startPoint.y=center.y
     startPoint.z=Math.min(-.01,startPoint.z)
     orientation.setFromEuler(angle.set(({1:.88,4:.38,5:.57,6:.11})[name]??1.63,name===6?.35:-.14,0))
-    if(name===49)orientation.identity()
     if(set.meta)orientation.setFromEuler(angle.set(meta(name).tilt??.095,-.047,0))
     if(held.fabric)orientation.setFromEuler(angle.set(.075,name===22?-.04:-.36,0))
     if(shoes.includes(name))orientation.premultiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),Math.PI))
@@ -139,12 +178,11 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
     dirty();update()
   }
   function select(id){
-    if(actions.has(104)&&!id){
-      const body=actions.get(104),report=actions.get(49)
-      const done=removed(104)
-      if(body.visible!==!done||report.visible!==done){
-        body.visible=!done;report.visible=done;dirty()
-      }
+    if(held?.record)return
+    const body=actions.get(104)
+    if(body&&!id){
+      const visible=!removed(104)
+      if(body.visible!==visible){body.visible=visible;dirty()}
     }
     if(held&&removed(held.name)){
       release()
@@ -282,6 +320,10 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
   }
   function pick(x=innerWidth/2,y=innerHeight/2){
     if(held&&!focus)restore()
+    if(focus===102){
+      const volume=targetAt(x,y).obj?.userData.volume
+      if(volume)return signal({volume})
+    }
     if(focus>=101)return signal('back')
     const {hit,obj}=targetAt(x,y)
     const action=obj?.userData.action
@@ -365,6 +407,11 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
     held?.fabric?.release();dragDepth=0;update()
   }
   function fixedView(){
+    if(held?.record){
+      const prev=held.previous
+      camera.zoom*=prev.scale
+      return [prev.panX,prev.panY]
+    }
     if(detail){
       const [,pos,at,fov]=details[focus][detail-1]
       camera.position.set(...pos);camera.lookAt(...at);camera.fov=fov
@@ -386,13 +433,13 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
     return [panX,panY]
   }
   function flip(){
-    if(details[focus]){
+    if(!held?.record&&details[focus]){
       detail=(detail+1)%(details[focus].length+1)
       approach=reduced.matches||focus===10?null:{camera:camera.clone(),time:performance.now()}
       scale=target=1;panX=panY=0
       set.sound('inspect');signal('tool');update();return
     }
-    if(!held||!focus)return
+    if(!held||!focus&&!held.record)return
     set.sound('turn',held.name)
     // Keep the basket and fabric upright, and turn shoes sole-up.
     const upright=held.fabric||held.name===4
@@ -481,7 +528,10 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
       run=true
     }
     for(const flow of flows)if(flow(state,dt,now/1000))run=true
-    if(held){
+    if(held?.record){
+      progress=reduced.matches?1:Math.min(1,progress+dt*3.5)
+      if(held.record.tick?.(dt,reduced.matches)||progress<1)run=true
+    }else if(held){
       if(held.name===4){
         const end=Number(!!focus&&!!state.spread)
         if(held.fan!==end){
@@ -535,6 +585,11 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
       lerp(startPoint.y/-startPoint.z,(panY*height/scale+(span||0)*.45)/z,f)*depth,
       -depth)
     pivot.quaternion.slerpQuaternions(startRotation,orientation,f)
+    if(held.record){
+      const r=held.record
+      pivot.position.y+=height*(r.offset??.052)*f/scale
+      if(r.center)pivot.position.add(V(r.center*f,0,0).applyQuaternion(pivot.quaternion))
+    }
     if(opened||paper)pivot.position.add(V((leaf*opened*.49+dx)*f,dy*f,0).applyQuaternion(pivot.quaternion))
     if(spoon){
       // The other hand holds the spoon upright while the bowl turns.
@@ -544,7 +599,7 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
         .multiplyScalar(f).addScaledVector(V(0,1,0),.124*Math.sin(Math.PI*f))
       spoon.quaternion.identity().slerp(q.multiply(new T.Quaternion().setFromEuler(angle.set(-1.05,0,-.06))),f)
     }
-    if(progress===1){
+    if(progress===1&&!held.record){
       const view=V(0,0,1).applyQuaternion(orientation.clone().invert())
       if(focus===16&&paper.value===paper.labels.length&&paper.goal===paper.value&&!pull)held.readAll=true
       if(focus===41||focus===24&&view.y<-.54)examined.add(held.name)
@@ -583,7 +638,7 @@ export function interaction(set,renderer,camera,state,signal,update,removed){
     }
     return false
   }
-  return {grab,release,pick,hoverAt,select,draw,tick,rotate,zoom,measure,blocked,use,flip,
+  return {holdRecord,update,grab,release,pick,hoverAt,select,draw,tick,rotate,zoom,measure,blocked,use,flip,
     get targetVersion(){return targetVersion},
     marker(name){
       const j=joints.get(name)

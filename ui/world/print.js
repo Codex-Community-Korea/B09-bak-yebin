@@ -74,15 +74,6 @@ export function artwork(k,key,w,h){
     const chalk=key===42
     fill(0,0,W,H,({42:'#193d37',18:'#e1d3ae',19:'#e6d6b5',35:'#f2e3a1',38:'#eee7d8',16:'#f8ebd8',17:'#f4ead3',39:'#eee6cd',14:'#d8e1dc',15:'#ced8cd',23:'#e3d9c0'})[key]||'#f2f0e6')
     switch(key){
-      case 49:
-        docket('시신 감정서','의뢰 사건   /   2수용동 공동 샤워실')
-        grid(382,94,[203,641],[['성명','왕만복    1001'],['사인','목 압박에 의한 질식']],40,false)
-        text('목 부위 소견',82,665,42,sans,teal)
-        line(81,711,918,711,teal)
-        for(const [i,t] of ['손으로 목을 누른 흔적과 폭이 넓은','섬유로 압박한 흔적이 함께 남아 있다.','','이 소견만으로는 두 압박의 선후나','행위자의 수를 확정할 수 없다.'].entries())
-          text(t,87,780+i*75,42)
-        stamp(814,H-129,'감정')
-        break
       case 16:case 'autumn':{
         const spring=key===16
         fill(0,0,W,H,spring?'#faead3':'#edf0e4')

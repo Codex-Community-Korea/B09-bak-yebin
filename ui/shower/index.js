@@ -31,7 +31,7 @@ export function buildShower(){
   scene.background=new T.Color(0x273745)
   scene.fog=new T.FogExp2(0x325263,.036)
   room(k,m,scene);showers(k,m,scene);chair(k,m,scene);sink(k,m,scene);basket(k,m,scene)
-  examination(k,m,scene)
+  examination(k,scene)
   const flood=new T.DirectionalLight(0x9fd8ff,6.25)
   flood.target.position.set(4.5,0,3.7)
   flood.position.set(2.23,6.42,-6.3)
@@ -61,7 +61,7 @@ export function buildShower(){
     if(!geo.boundingSphere)geo.computeBoundingSphere()
     if(geo.boundingSphere.radius*o.scale.length()>.094)o.layers.enable(1)
   })
-  const anchors=new Map([[104,V(1.43,.22,3.62)],[49,V(1.43,.01,3.62)],[1,V(2.94,.1,3.83)],[2,V(5.76,1.39,3.52)],[3,V(2.45,.076,3.34)],
+  const anchors=new Map([[104,V(1.43,.22,3.62)],[1,V(2.94,.1,3.83)],[2,V(5.76,1.39,3.52)],[3,V(2.45,.076,3.34)],
     [4,V(4.36,1.23,4.62)],[5,V(5.97,.94,.38)],[6,V(2.29,.76,2.99)],[7,V(1.6,1.02,.258)],[8,V(1.09,.05,.704)]])
   return {actions:k.actions,joints:k.joints,flows:k.flows,scene,anchors,draw:optics(k,scene,flood),dispose:k.dispose}
 }

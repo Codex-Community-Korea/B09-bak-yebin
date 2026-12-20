@@ -1,5 +1,42 @@
 import {corridorFinish} from './steelwork.js'
 import {PI} from '../shower/kit.js'
+import {character} from '../../cast/model.js'
+
+// The witness waits by the bench only on the first approach. The same hall
+// can be cached behind the bathroom door after he goes to the interview.
+function meetBae({k,scene,layout,ports}){
+  const witness=k.group(scene,20.64,0,2.46,-2.34)
+  const bae=character('bae',{lineup:true})
+  witness.add(bae)
+  bae.traverse(o=>{
+    if(!o.isMesh)return
+    k.keep(o.geometry);k.keep(o.material)
+    if(o.material.map)k.keep(o.material.map)
+  })
+  k.shade(witness,0,.04,.92,.66)
+  for(const x of [-.125,.125])k.shade(witness,x,.06,.29,.48)
+  const head=bae.getObjectByName('Head'),arm=bae.getObjectByName('ArmR')
+  head.userData.bindFace().update('걱정',0,true)
+  head.userData.lids.forEach(set=>set(0))
+  const shoulder=k.group(arm.parent,-23.65,37.29,0)
+  shoulder.attach(arm)
+  const door=ports[0]
+  let start
+  return {
+    layout:{...layout,speed:2.35,obstacles:[...layout.obstacles,[20.31,2.13,20.97,2.79]]},
+    atDoor(pos){return Math.abs(pos.x-door.x)<.54&&pos.z<door.z-.12},
+    gesture(now,still){
+      start??=now
+      const t=still?1:Math.min(1,(now-start)/920)
+      const lift=Math.max(0,(t-.16)/.84)
+      shoulder.rotation.z=-1.56*lift*lift*(3-2*lift)
+      head.rotation.y=.65-1.28*Math.sin(t*PI*.79)**2
+      head.rotation.x=.065+.09*Math.sin(t*PI)
+      return t<1
+    },
+    leave(){witness.removeFromParent()}
+  }
+}
 export function hall(b){
   const {k,m,root,poses,zone,wall,gate,desk,board,prop,lamp,light,spot,trim,glow}=b
   const {group,box,rod,print,ring,ball,curve}=k
@@ -136,5 +173,7 @@ export function hall(b){
   b.sun.position.set(32,4.59,2.21);b.sun.target.position.set(16,0,1.6)
   light(10.1,1.592,.394,0xffb46b,.74,2.42)
   corridorFinish(b)
+  b.layout.meetBae=()=>meetBae(b)
+  poses.welcome=[[18.73,1.61,2.31],[23.22,1.24,.12],61]
   poses.entry=[[7.42,1.58,1.62],[22,1.38,1.43],64]
 }

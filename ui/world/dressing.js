@@ -1,3 +1,4 @@
+import {shelfRecords,bindingColor,spineLabel} from './binders.js'
 import * as T from 'three'
 import {PI,sin,cos} from '../shower/kit.js'
 import {cup,turned} from './equipment.js'
@@ -20,13 +21,21 @@ export function dress(b){
       ball(p,chrome,a,y-.274,z-d*.47+.012,.007)
     }
   }
-  function folders(p,x,y,z,n,scale=1){
+  function folders(p,x,y,z,n,scale=1,volumes){
     const g=group(p,x,y,z)
     g.scale.setScalar(scale)
     for(let i=0;i<n;i++){
       const a=group(g,i*.064,0,.009*sin(i*33)),h=.308+.021*sin(i*9)
       a.rotation.y=.05*sin(i)
-      box(a,[blue,blue,0x7a493c,0x7e7c61,0x414852][i%5],0,h/2,0,.06,h,.231,.003)
+      if(volumes){
+        const [id]=volumes[i]
+        a.userData.action=102
+        a.userData.volume=id
+        p.volumes.set(id,a)
+        const tag=spineLabel(k,i)
+        plane(a,k.mat(0xffffff,.8,0,{map:tag}),0,.194,.121,.052,.219)
+      }
+      box(a,volumes?bindingColor(i):[blue,blue,0x7a493c,0x7e7c61,0x414852][i%5],0,h/2,0,.06,h,.231,.003)
       box(a,ivory,0,.198,.117,.043,.127,.002)
       box(a,i%3?dark:rust,0,.242,.119,.044,.012,.002)
       for(let t=0;t<4;t++)box(a,dark,0,.166+.015*t,.119,.025-(i+t)%3*.005,.003,.001)
@@ -307,7 +316,8 @@ export function dress(b){
         stack(files,-.084,h,.016,5,.321)
         folders(files,.391,h,.03,5)
       }else if(i===2){
-        folders(files,-.709,h,.04,8)
+        files.volumes=new Map()
+        folders(files,-.709,h,.04,8,1,shelfRecords)
         folders(files,-.037,h,.015,12)
       }else{
         folders(files,-.678,h,.036,i===1?14:i===3?4:9)

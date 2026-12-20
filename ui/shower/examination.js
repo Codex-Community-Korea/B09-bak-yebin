@@ -2,10 +2,9 @@ import {PI,sin,cos,exp,abs} from './kit.js'
 import {cast} from '../../cast/model.js'
 import {makeHead} from '../../cast/head.js'
 import {compact} from '../../cast/form.js'
-import {artwork} from '../world/print.js'
 
 // The emergency crew moved Wang off the chair. Keep the shoes and towel clear.
-export function examination(k,m,scene){
+export function examination(k,scene){
   const x=1.43,z=3.62
   const body=k.action(k.group(scene,x,0,z,-.11),104)
   const face=makeHead(body,cast.find(p=>p.id==='wang'),{interview:true})
@@ -43,10 +42,4 @@ export function examination(k,m,scene){
     return [x,y+.004+.004*sin(PI*v),z]
   })
   for(const v of [.039,.988])k.curve(body,0xb3b9b3,Array.from({length:81},(_,i)=>drape(i/80,v)),.0015,96,5)
-  const report=k.action(k.group(scene,x,.005,z),49)
-  report.rotation.set(-PI/2,-.15,0,'YXZ')
-  k.box(report,0xad8659,0,0,-.002,.255,.346,.004,.002)
-  k.box(report,m.ivory,0,0,.001,.227,.321,.002)
-  k.plane(report,artwork(k,49,.227,.321),0,0,.0022,.227,.321)
-  k.box(report,m.steel,-.074,.155,.003,.031,.018,.003,.001)
 }

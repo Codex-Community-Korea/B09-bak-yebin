@@ -6,8 +6,9 @@ import {ending} from './ending.js'
 import {cue,paperMuted,togglePaper} from '../intro/paper.js'
 import {materials} from '../intro/surface.js'
 import {conversations,text,expressionFor} from './interview.js'
-import {openBoard,startingBoard} from './board.js'
+import {openBoard,startingBoard,pinExamination} from './board.js'
 import {createView} from './view.js'
+import {turn} from './shower/room.js'
 import {evidence,questions,people} from './case.js'
 
 import {floorPlan,traceRoute} from './plan.js'
@@ -41,7 +42,7 @@ try{
 const examined=()=>!!state.examined||state.files.includes(49)
 const removed=key=>{
   if(key===104)return examined()
-  if(key===49)return !examined()
+  if(key===49)return true
   const id=key==='right'||key==='left'?3:key
   return small.has(id)&&state.files.includes(id)
 }
@@ -50,13 +51,18 @@ const preview=new URLSearchParams(location.search).get('ending')==='1'
 const dev=new URLSearchParams(location.search).get('dev')==='1'
 const direct=['shower','hall','cell','yard','office','kitchen','solitary','counsel','infirmary'].indexOf(new URLSearchParams(location.search).get('room'))
 const showerLink=direct===0
+const fromCase=new URLSearchParams(location.search).get('opening')==='1'
+if(fromCase){
+  state.room=1
+  state.intro=true
+  if(!state.visited.includes(1))state.visited.push(1)
+}
 if(direct>=0){
   state.room=direct;state.intro=false
   if(!state.visited.includes(direct))state.visited.push(direct)
 }
 if(!preview)try{view=createView($('#scene'),showerLink?'main':'entry',physical,removed,isClue,practice)}catch{view=null}
 const issued=new Set()
-let briefing=0
 let selected=0,person=null,panel='',pinned=0,reading=0,filter='',marks=true,timer
 let picked=[],suspect=0,lastEvidence=0,verdict='',photoStep=0
 const portraits={1:'yun',2:'bae',3:'mun',4:'cha',0:'wang'}
@@ -123,18 +129,13 @@ function spot(id,label,special=''){
   const done=owns(id)
   return `<button class="spot ${special} ${done?'done':''}" data-do="spot:${id}" data-spot="${id}" aria-label="${label}${done?' 기록됨':''}"><i>${done?icon('check'):special?icon(id===90?'talk':'walk'):''}</i><span>${label}</span></button>`
 }
-function briefingLine(){
-  return [
-    '수사관님, 저기가 왕만복 씨가 숨진 샤워실입니다.\n저녁 6시 55분에 같은 방 배칠성 씨가 저 문으로 뛰어나와 사람을 불렀어요.',
-    '문 주임하고 차대호 씨가 들어가서 목에 묶인 수건을 풀었습니다.\n그때 윤진하 씨는 여기 복도에 남아 있었고요.',
-    '차대호 씨가 윤진하 씨를 때리는 영상이 두 사람 가족에게 갔답니다.\n네 사람은 따로 대기 중이에요. 어디 계신지 이동 안내도에 표시해 뒀습니다.'
-  ][briefing]
-}
 function guide(){
+  if(state.intro)return '배칠성이 가리키는 공동 샤워실 문까지 걸어가세요.'
+  if(state.room===0&&!examined())return '칸막이 안쪽 의자 옆에 쓰러진 왕만복을 클릭해 시신 감정을 의뢰하세요.'
   if(!owns(10))return '샤워실 문을 비추는 복도 카메라의 관리번호를 확인하세요.'
   if(!owns(11))return '관구실 책상 위 모니터에서 복도 04 녹화본을 열어 보세요.'
   if(!owns(1))return '샤워실에서 수건과 의자의 위치가 함께 나오도록 촬영하세요.'
-  if(!owns(49))return examined()?'시신이 있던 자리에 놓인 감정서를 수집하세요.':'샤워실 의자 옆 시신을 클릭해 감정을 의뢰하세요.'
+  if(!owns(49))return '샤워실 의자 옆 시신을 클릭해 감정을 의뢰하세요.'
   if(!owns(12))return '복도 녹화본에서 벤치 쪽을 확대해 보세요.'
   if(!owns(50)&&said('y1'))return '문기범에게 벤치 장면과 윤진하의 통화 진술을 제시하고 휴대전화가 어디 있는지 물어보세요.'
   if(!owns(50))return '문기범에게 벤치 장면과 근무자 지급 장비 기록을 제시하고, 주고받은 물건이 어디 있는지 물어보세요. 장비 인계표는 관구실에 있습니다.'
@@ -154,6 +155,11 @@ function physical(action){
   if(action==='back')return act('back')
   if(action==='tool'&&selected)return render()
   if(action==='mask')return notify('물소리에 방 안 TV 소리가 거의 들리지 않는다.')
+  if(action?.volume&&selected===102&&!panel){
+    const n=action.volume
+    if(!owns(n)&&!available(ev(n)))return notify(n===43?'이전 수용자의 이름이나 번호를 먼저 확인하세요.':n===46?'당시 당직 보고서를 먼저 확인하세요.':'3년 전 명부를 먼저 확인하세요.')
+    return act((owns(n)?'read:':'obtain:')+n)
+  }
   if(panel||person||selected)return
   if(typeof action==='object')return move(action.to)
   if(action==='restricted')return notify('출입이 제한된 구역입니다.')
@@ -230,15 +236,17 @@ function fieldControls(){
   return dev?debug+'<footer><div class="keys">'+tools+'</div></footer>':''
 }
 function briefCard(){
-  return `<div class="brief"><div class="speaker"><strong>교대 근무자</strong><span>${num(briefing+1)} / 03</span></div>
-    <p>${briefingLine()}</p>${btn('dismiss',(briefing===2?'조사 시작':'계속')+'<kbd>Enter</kbd>'+icon('next'))}</div>`
+  const direction=view?'<kbd>↑</kbd> 방향키를 길게 눌러 샤워실 문까지 걸어가세요.':'목록에서 ‘샤워실로 이동’을 선택하세요.'
+  return `<div class="brief" role="status"><strong>배칠성 <span>최초 발견자</span></strong>
+    <p>선생님, 저 샤워실이에요. 왕영감이 쓰러져 있길래 제가 문 주임을 불렀어요.</p>
+    <div class="direction">${direction}</div></div>`
 }
 function updateScore(){
   // Keep the scene's cue while viewing an attachment or a temporary tool.
   if(panel==='report'||(!state.solved&&stack.some(entry=>entry.panel==='report')))return scoreScene(state.solved?'ending':'report')
   if(person)return scoreScene('interview')
   if(panel==='board'||panel==='compare')return scoreScene('compare')
-  if(['files','detail','choose','profile','statement'].includes(panel))return scoreScene('files')
+  if(['files','detail','choose','profile','statement','inspect'].includes(panel))return scoreScene('files')
   if(state.intro)return scoreScene('briefing')
   scoreScene(({0:'shower',2:'cell',3:'yard'})[state.room]||'field')
 }
@@ -247,7 +255,7 @@ function render(){
   $('#status').classList.remove('visible')
   const n=state.room,p=here(),objects=props(),total=objects.length
   const focus=!!selected||!!person
-  view?.enter(n)
+  view?.enter(n,state.intro)
   field.className=person||selected===101||selected===102||(!view&&focus)?'focused':''
   field.classList.toggle('briefing',state.intro&&!focus)
   field.classList.toggle('examining',!!selected)
@@ -270,7 +278,7 @@ function render(){
       <footer>${btn(total?'objects':'spot:90',icon(total?'list':'talk')+(total?'현장 조사 <b>'+num(objects.filter(c=>owns(c.id)).length)+' / '+num(total)+'</b>':p.name+' 심문'),'inventory')}
       <div class="keys">${btn('nearest',p?'심문':'조사')}${btn('reset',icon('look')+'시점 복귀')}${btn('toggle',icon('look')+(marks?'표시 숨기기':'표시 켜기'))}</div></footer>`
   }
-  if(!focus&&!state.intro&&!view?.objects.measuring){
+  if(!focus&&!view?.objects.measuring){
     body+='<div class="belt">'+join(equipment.map(([action,label],i)=>{
       if(action==='report'&&!state.files.length&&!state.solved)return ''
       return btn(action,instrument(action)+'<span>'+label+'</span>','tool','tabindex="-1" style="--order:'+i+'"')
@@ -281,7 +289,7 @@ function render(){
     if(busy||issued.has(tool.dataset.do))tool.style.animation='none'
     issued.add(tool.dataset.do)
   }
-  view?.cursor(focus||state.intro)
+  view?.cursor(focus)
   if(person){
     preparePaper()
     view?.frameInterview(false)
@@ -362,6 +370,36 @@ function afterFiled(id){
   else if((id===15||id===38)&&!owns(43))notify('관구실 서가에서 3년 전 6호실 명부를 찾을 수 있습니다.')
   else if(small.has(id))notify(ev(id).n+'　봉인 완료')
 }
+function examinationReport(){
+  return `<section class="autopsy">
+    <p role="status">시신 감정 결과가 도착했습니다.</p>
+    <div class="autopsy-sheet">
+      <div class="row"><span>백암교도소　/　2수용동 공동 샤워실</span><span>${code(49)}</span></div>
+      <h2>시신 감정서</h2>
+      <dl><dt>성명</dt><dd>왕만복　(1001)</dd><dt>사인</dt><dd>목 압박에 의한 질식</dd></dl>
+      <h3>목 부위 소견</h3>
+      <p>손으로 목을 누른 흔적과 폭이 넓은 섬유로 압박한 흔적이 함께 남아 있다.</p>
+      <p>이 소견만으로는 두 압박의 선후나 행위자의 수를 확정할 수 없다.</p>
+      <div class="seal">감정</div>
+    </div>
+    ${btn('back',icon('close')+'닫기')}
+  </section>`
+}
+async function fileExamination(){
+  busy=true
+  try{
+    state.files.push(49)
+    pinExamination(state,portraits)
+    render()
+    save()
+    await fly($('.autopsy'))
+  }
+  finally{
+    hide();busy=false
+    cue('pinDown')
+    view?.startLook()
+  }
+}
 function photoPrint(){
   const c=ev(printId)
   return '<div class="instant"><img data-photo="'+printId+'" alt="'+c.n+'"><strong>'+code(printId)+'　'+c.n+'</strong><input id="memo" placeholder="사진 메모 (선택)" maxlength="160" aria-label="사진 메모">'+btn('back','보관하기 <kbd>Enter</kbd>')+'</div>'
@@ -392,13 +430,15 @@ function move(n){
   })
 }
 function arrive(n){
+  const guided=state.intro
+  if(lesson?.enteringShower)showPrompt(null)
   state.room=n
   if(!state.visited.includes(n))state.visited.push(n)
   state.intro=false;selected=0;photoStep=0;person=null;marks=true
   hide();save();render()
+  if(guided)tutorial(false,n===0&&!examined())
 }
 function interact(id){
-  state.intro=false
   if(id===100)return move(0)
   if(id===90)return begin(here())
   if(id>=101&&!stations().some(([key])=>key===id))return
@@ -511,12 +551,14 @@ function showStage(result=0){
     }
   })
 }
+let releaseRecord
+function closeRecord(){releaseRecord?.();releaseRecord=null}
 function pauseRecords(){
-  modal.querySelectorAll('.playback video,.playback audio').forEach(m=>m.pause())
+  modal.querySelectorAll('.playback video,.playback audio,.attached-clip').forEach(m=>m.pause())
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseRecords()})
 function hide(){
-  pauseRecords()
+  pauseRecords();closeRecord()
   stopStage()
   stage?.dispose();stage=null
   leaveBoard()
@@ -570,7 +612,8 @@ function preparePaper(){
 // Create the paper grain before a click needs the first drawing or document.
 requestIdleCallback(preparePaper)
 function openPanel(name,focusId,returning=false){
-  pauseRecords()
+  pauseRecords();closeRecord()
+  modal.onkeydown=null
   flight?.cancel();flight=null
   stopStage()
   leaveBoard()
@@ -582,14 +625,24 @@ function openPanel(name,focusId,returning=false){
   const same=panel===name
   panel=name
   updateScore()
+  if(name==='autopsy'){
+    preparePaper()
+    modal.dataset.page=name
+    modal.className='develop'
+    modal.innerHTML=examinationReport()
+    modal.setAttribute('aria-label','시신 감정 결과가 도착했습니다.')
+    modal.showModal()
+    cue('slide')
+    return
+  }
   if(name==='report'&&step===1&&!state.solved&&(view||preview))return showStage()
   if(name==='inspect'){
     preparePaper()
     modal.dataset.page=name
     modal.className='inspection'
     const notes=owns(reading)?transcription(ev(reading))+statements(reading):''
-    const label=inspectRecord(modal,reading,{btn,icon,owns,available,toBoard,notes})
-    modal.setAttribute('aria-label',label)
+    releaseRecord=inspectRecord(modal,reading,{btn,icon,owns,available,toBoard,notes,recipient:focusId,objects:view?.objects,act})
+    modal.setAttribute('aria-label',ev(reading).n)
     if(!modal.open)modal.showModal()
     modal.focus({preventScroll:true})
     cue('slide')
@@ -655,6 +708,9 @@ const promptLine=document.createElement('p')
 promptLine.className='tutorial'
 promptLine.setAttribute('role','status')
 const prompts={
+  partition:'↑ 방향키로 왼쪽 칸막이를 지날 때까지 걸어가세요.',
+  turnLeft:'화면을 클릭한 뒤 마우스로 왼쪽 아래를 보세요.',
+  lookLeft:'마우스로 왼쪽 아래를 보세요.',
   look:'마우스를 움직여보세요',
   walk:'방향키로 걸어보세요',
   find:'조사할 물건을 가리켜보세요',
@@ -664,14 +720,14 @@ const prompts={
   cursor:'우클릭해 커서를 꺼내보세요'
 }
 let lesson,fadePrompt
-function tutorial(replay=false){
+function tutorial(replay=false,enteringShower=false){
   if(!view||dev||state.intro)return
   try{
-    if(!replay&&localStorage.getItem(tutorialKey))return
+    if(!replay&&!enteringShower&&localStorage.getItem(tutorialKey))return
     localStorage.setItem(tutorialKey,'1')
   }catch{}
-  lesson={distance:0,walked:false,aimed:false}
-  showPrompt('look')
+  lesson={distance:0,walked:false,aimed:false,enteringShower}
+  showPrompt(enteringShower?'partition':'look')
 }
 function showPrompt(key){
   clearTimeout(fadePrompt)
@@ -705,6 +761,17 @@ function practice(action,value){
     return
   }
   if(selected||person||panel)return
+  if(step==='partition'||step==='turnLeft'||step==='lookLeft'){
+    if(action==='aim'&&value){
+      lesson.aimed=true
+      return showPrompt('click')
+    }
+    if(step==='partition'){
+      if(action!=='walk'||value.z>turn[1])return
+      lesson.walked=true
+    }else if(action!=='lock'&&action!=='unlock')return
+    return showPrompt(document.pointerLockElement?'lookLeft':'turnLeft')
+  }
   if(action==='aim')lesson.aimed=value
   else if(action==='walk')lesson.walked=true
   else if(action==='look'&&lesson.distance<20)lesson.distance+=value
@@ -730,7 +797,7 @@ function menu(){
     <p>사건 몇 시간 전, 차대호가 윤진하를 때리는 영상과 천만 원을 요구하는 문자가 두 사람의 가족에게 도착했다.</p>
     <p>수사관인 당신은 누가 왕만복을 죽였는지 증거로 밝혀야 한다.</p></div>
     ${view&&!person&&!selected&&!state.intro&&!view.objects.measuring?btn('tutorial','튜토리얼 다시 하기','line'):''}
-    ${view&&!person&&!selected&&!state.intro?btn('reset','시점 복귀','line'):''}
+    ${view&&!person&&!selected?btn('reset','시점 복귀','line'):''}
     ${document.body.dataset.look==='retry'?btn('look','마우스 시점 다시 켜기','line'):''}
     ${btn('hint','다음 수사 힌트','line')}${btn('replay','오프닝 다시 보기','line')}${btn('paper','게임 소리<small>'+(paperMuted()?'꺼짐':'켜짐')+'</small>','line','aria-pressed="'+!paperMuted()+'"')}${btn('new','처음부터 다시 시작','line')}${btn('back','게임으로 돌아가기','primary')}`
 }
@@ -832,7 +899,7 @@ function documentView(id){
     ${state.notes[id]?'<p class="memo">'+text(state.notes[id])+'</p>':''}
     ${timeline(id)}${transcription(c)}
     ${links}${panel==='compare'?'':statements(id)+
-      (c.r!=null&&!person?btn('revisit:'+id,icon('look')+'발견 장소로','line'):'')}
+      (c.r!=null&&id!==49&&!person?btn('revisit:'+id,icon('look')+'발견 장소로','line'):'')}
     </section>`
 }
 function files(){
@@ -908,8 +975,9 @@ function submit(){
 }
 function act(command){
   if(busy||closing||view?.crossing)return
+  if(panel==='autopsy')return command==='back'?fileExamination():undefined
   if(printId)return filePrint()
-  const [a,val]=command.split(':'),id=Number(val)
+  const [a,val,recipient]=command.split(':'),id=Number(val)
   if(view){
     if(a==='tutorial'){hide();tutorial(true);return view.startLook()}
     if(a==='look'){hide();return view.startLook(true)}
@@ -953,12 +1021,6 @@ function act(command){
     if(person||selected){selected=0;photoStep=0;person=null;render();view?.startLook();return}
     return openPanel('menu')
   }
-  if(a==='dismiss'&&state.intro){
-    if(++briefing>2)state.intro=false
-    save();render()
-    if(!state.intro){tutorial();view?.startLook()}
-    return
-  }
   if(a==='tray')return chat.openTray(val)
   if(a==='recordTalk')return chat.record()
   if(a==='advance'){step++;return openPanel('report')}
@@ -983,8 +1045,8 @@ function act(command){
     state.examined=true
     if(!save()){state.examined=false;return}
     selected=0
-    render();cue('land');view?.startLook()
-    return
+    render()
+    return openPanel('autopsy')
   }
   if(a==='ask')return ask(val)
   if(a==='clear'){lastEvidence=0;render();return}
@@ -1007,7 +1069,7 @@ function act(command){
     if(!save()){state=previous;return}
     album.remove(oldKeys).catch(()=>{})
     issued.clear();step=1
-    view?.clearFixtures();briefing=0;person=null;selected=reading=pinned=history=suspect=photoStep=0
+    view?.clearFixtures();person=null;selected=reading=pinned=history=suspect=photoStep=0
     onlySelected=chronological=false;reportQuery=filter=verdict='';picked=[];marks=true
     chat.connect();hide();save();render();playOpening();return
   }
@@ -1036,7 +1098,7 @@ function act(command){
   if(a==='obtain'||a==='read'){
     const received=a==='obtain'&&!owns(id)
     if(received&&interactive.has(id)){
-      if(available(ev(id)))push('inspect',{reading:id})
+      if(available(ev(id)))push('inspect',{reading:id,focusId:recipient})
       return
     }
     if(received){
@@ -1052,7 +1114,7 @@ function act(command){
     }
     if(selected&&selected<101){selected=0;render()}
     if(view?.objects.measuring){view.objects.measure(0);render()}
-    push(interactive.has(id)?'inspect':'detail',{reading:id})
+    push(interactive.has(id)?'inspect':'detail',{reading:id,focusId:recipient})
     if(received&&![12,13].includes(id)){
       const confirmation=document.createElement('div')
       confirmation.className='received'
@@ -1115,19 +1177,17 @@ document.addEventListener('keydown',e=>{
   if(panel)return
   if(e.code==='Escape'&&(selected||view?.objects.measuring))return act('back')
   if(person||selected||e.repeat||view?.objects.measuring)return
-  if(state.intro&&e.code==='Enter'&&!e.target.closest?.('button')){e.preventDefault();cue('click');return act('dismiss')}
-  if(state.intro||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return
   e.preventDefault()
   if(!e.repeat)view?.walk(e.code)
 })
 function playOpening(){
   const url=new URL(location.href)
-  const fromCase=url.searchParams.get('opening')==='1'
   if(fromCase){
     url.searchParams.delete('opening')
     window.history.replaceState(window.history.state,'',url)
   }else if(!state.intro||state.openingSeen)return tutorial()
-  opening(view?.audio,()=>{state.openingSeen=true;save();tutorial()})
+  opening(view?.audio,()=>{state.openingSeen=true;save();view?.update();tutorial()})
 }
 if(preview){
   state=fresh()
@@ -1135,5 +1195,6 @@ if(preview){
 }else{
   chat.connect()
   render()
-  playOpening()
+  if(state.examined&&!owns(49))openPanel('autopsy')
+  else playOpening()
 }
