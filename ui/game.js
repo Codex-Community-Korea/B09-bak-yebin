@@ -20,9 +20,11 @@ const $=s=>document.querySelector(s)
 const field=$('#field'),modal=$('#modal')
 const adjacent=[[1],[0,2,6,7,4,3,5,8],[1],[1],[1,8,5],[1,4,8],[1],[1],[1,4,5]]
 const fresh=()=>({room:1,visited:[1],files:[],log:[],photos:{},notes:{},recent:[],intro:true,solved:false})
+const fromCase=new URLSearchParams(location.search).get('opening')==='1'
+let pendingSave=fromCase?readSave():null
 let state=fresh(),view
 try{
-  const saved=readSave()
+  const saved=fromCase?null:readSave()
   if(saved){
     saved.files=[...new Set(saved.files.filter(i=>evidence[i-1]))]
     // Resolve stored introductions and scripted lines against the current case.
@@ -38,8 +40,8 @@ try{
     state={...state,...saved}
   }
 }catch{}
-// Older investigations that already hold the report have completed the examination.
-const examined=()=>!!state.examined||state.files.includes(49)
+// Only legacy saves infer the state of the scene from the filed report.
+const examined=()=>state.examined??state.files.includes(49)
 const removed=key=>{
   if(key===104)return examined()
   if(key===49)return true
@@ -51,12 +53,7 @@ const preview=new URLSearchParams(location.search).get('ending')==='1'
 const dev=new URLSearchParams(location.search).get('dev')==='1'
 const direct=['shower','hall','cell','yard','office','kitchen','solitary','counsel','infirmary'].indexOf(new URLSearchParams(location.search).get('room'))
 const showerLink=direct===0
-const fromCase=new URLSearchParams(location.search).get('opening')==='1'
-if(fromCase){
-  state.room=1
-  state.intro=true
-  if(!state.visited.includes(1))state.visited.push(1)
-}
+if(state.intro)state.examined=false
 if(direct>=0){
   state.room=direct;state.intro=false
   if(!state.visited.includes(direct))state.visited.push(direct)
@@ -388,7 +385,7 @@ function examinationReport(){
 async function fileExamination(){
   busy=true
   try{
-    state.files.push(49)
+    if(!owns(49))state.files.push(49)
     pinExamination(state,portraits)
     render()
     save()
@@ -1010,6 +1007,7 @@ function act(command){
   }
   if(a==='closeBoard')return pop()
   if(a==='back'||a==='endTalk'){
+    if(panel==='new'&&pendingSave)return location.replace('./intro/')
     if(onStage)return stage.back()
     if(preview)return location.replace('./')
     if(boardUI?.back())return
@@ -1063,10 +1061,11 @@ function act(command){
   if(a==='truth')return playTruth()
   if(a==='confirm'){
     clearTimeout(timer);$('#status').classList.remove('visible')
-    const oldKeys=Object.values(state.photos)
+    const oldKeys=Object.values((pendingSave||state).photos||{})
     const previous=state
     state=fresh()
     if(!save()){state=previous;return}
+    pendingSave=null
     album.remove(oldKeys).catch(()=>{})
     issued.clear();step=1
     view?.clearFixtures();person=null;selected=reading=pinned=history=suspect=photoStep=0
@@ -1192,6 +1191,10 @@ function playOpening(){
 if(preview){
   state=fresh()
   openPanel('report')
+}else if(pendingSave){
+  // Connecting to the interview server writes a save, so wait for confirmation.
+  render()
+  openPanel('new')
 }else{
   chat.connect()
   render()

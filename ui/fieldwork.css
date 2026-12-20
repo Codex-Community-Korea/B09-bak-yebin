@@ -188,7 +188,15 @@ dialog[data-page=profile]{background:linear-gradient(120deg,#423226,#281e16)}
 #field .dialogue h2{font-size:clamp(28px,2.25vw,38px);margin:0 0 2vh;flex:none}
 #field .dialogue h2 small{font:18px var(--game-font);color:var(--warm)}
 .dialogue :is(.speech,.transcript){min-height:70px;overscroll-behavior:contain;overflow-wrap:anywhere}
-.dialogue .transcript{flex:1}
+.dialogue .transcript{flex:1;max-height:none;scrollbar-gutter:stable}
+#field .dialogue.live:has(.enclosures:not([hidden]),.handovers){
+  top:max(88px,12vh);bottom:6vh
+}
+#field .live .enclosures{--size:clamp(74px,min(8vw,11vh),116px);padding-block:10px}
+.dialogue.live:has(.enclosures:not([hidden]),.handovers) .transcript p{
+  font-size:clamp(18px,min(1.5vw,2.45vh),25px);line-height:1.6
+}
+.dialogue.live .handovers{flex:none}
 .dialogue .record-talk{
   display:flex;align-self:flex-end;margin:0 0 4px auto;min-height:34px;padding:5px 8px;gap:7px;
   font:16px var(--game-font);color:var(--warm)
