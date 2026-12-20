@@ -25,9 +25,9 @@ export function floorPlan(state,rooms,adjacent,people,icon,back){
     const p=people.find(person=>person.room===n)
     const here=n===current,via=!here&&!state.visited.includes(n)&&!adjacent[current].includes(n)
     const action=here?'현재 위치':via?'복도 경유':state.visited.includes(n)?'바로 이동':'이동'
-    return `<button class="destination${here?' current':''}" data-do="move:${n}"
+    return `<button class="destination${here?' current':''}" data-room="${n}" ${via?'aria-pressed="false"':'data-do="move:'+n+'"'}
       style="${pos(x,y)};width:${w/10}%;height:${h/5.8}%"
-      aria-label="${rooms[n]} ${p?p.name+' ':''}${action}" ${here?'disabled aria-current="location"':via?'disabled':''}>
+      aria-label="${rooms[n]} ${p?p.name+' ':''}${action}" ${here?'disabled aria-current="location"':''}>
       <span style="left:${(cx-x)*100/w}%;top:${(cy-y)*100/h}%">${rooms[n]}
       ${p?`<small>${icon('people')}${p.name}</small>`:''}
       ${via?'<em>복도 경유</em>':''}</span></button>`
@@ -49,20 +49,32 @@ export function floorPlan(state,rooms,adjacent,people,icon,back){
     </div>
     <div class="plan-key"><strong>현재 위치　${rooms[current]}</strong>
       <span>${icon('people')}심문 대상</span><span>출입 제한</span>
-      <span>다녀온 곳은 바로 이동할 수 있습니다.</span></div>
+      <span role="status">다녀온 곳은 바로 이동할 수 있습니다.</span>
+      <button class="via-hall" data-do="move:1" hidden>복도로 이동 ${icon('next')}</button></div>
   </section>`
 }
 
-export function traceRoute(plan){
-  let active
-  function highlight(e){
-    const room=e.target.closest('.destination:enabled')
-    const line=room&&plan.querySelector('[data-path="'+room.dataset.do.split(':')[1]+'"]')
+export function traceRoute(plan,rooms){
+  let active,selected
+  function highlight(room){
+    const line=room&&plan.querySelector('[data-path="'+room.dataset.room+'"]')
     if(active===line)return
     active?.classList.remove('lit')
     active=line
     active?.classList.add('lit')
   }
-  plan.onpointerover=plan.onfocusin=highlight
-  plan.onpointerleave=plan.onfocusout=()=>{active?.classList.remove('lit');active=null}
+  plan.onpointerover=plan.onfocusin=e=>highlight(e.target.closest('.destination:enabled')||selected)
+  plan.onpointerleave=plan.onfocusout=()=>highlight(selected)
+  plan.onclick=e=>{
+    const room=e.target.closest('.destination[aria-pressed]')
+    if(!room)return
+    selected?.setAttribute('aria-pressed','false')
+    selected=room
+    selected.setAttribute('aria-pressed','true')
+    highlight(selected)
+    const key=plan.nextElementSibling
+    const name=rooms[room.dataset.room]
+    key.querySelector('[role=status]').textContent='복도에서 지도를 다시 열어 '+name+'을 선택하세요.'
+    key.querySelector('.via-hall').hidden=false
+  }
 }

@@ -659,7 +659,7 @@ function openPanel(name,focusId,returning=false){
   modal.setAttribute('aria-label',pages[name]||modal.querySelector('h2')?.textContent||'현장 사진')
   if(!modal.open)modal.showModal()
   else (same&&modal.querySelector(`[data-do="${previous}"]`)||modal.querySelector('button'))?.focus({preventScroll:true})
-  if(name==='map')traceRoute(modal.querySelector('.plan'))
+  if(name==='map')traceRoute(modal.querySelector('.plan'),rooms)
   if(name==='board'||name==='map'){
     if(name==='board')boardUI=openBoard({root:modal.querySelector('article'),state,save,portraits,icon,gestures,focusId})
     if(!returning&&!stack.length)flight=toolFlight(modal,true)
@@ -922,6 +922,13 @@ function profile(){
     join(chat.citedLines(l).map(line=>'<blockquote>'+text(line.a)+'</blockquote>'))+
     '<p>'+text(l.a)+'</p>'+toBoard('q'+state.log.indexOf(l))+'</section>'))||'<p>아직 들은 진술이 없습니다.</p>'}</section>`
 }
+const reportChecks=[
+  [[49],'목에 남은 두 종류의 흔적을 구별할 감정 결과가 필요합니다.'],
+  [[62],'마지막으로 왕만복이 살아 있는 모습이 담긴 자료를 첨부하세요.'],
+  [[11,13,2],'복도 출입 순서와 마지막 왕복 시간, 샤워실 안의 거리를 함께 짚어 보세요.'],
+  [[61,63,54],'돈을 다 갚았다는 기록과 실제 이체일, 아들에게 그 사실을 알린 시각을 대조하세요.']
+]
+const exhibitLimit=reportChecks.reduce((sum,[ids])=>sum+ids.length,0)
 function exhibitRows(){
   const ids=matches(reportQuery).filter(id=>!onlySelected||picked.includes(id))
   return join(ids.map(i=>{
@@ -945,23 +952,17 @@ function report(){
   const name=people.find(p=>p.id===suspect)?.name||'미지목'
   const heading=['','범인 지목','근거 선택','작성 내용 검토'][step]
   const body=step===1?`<section class="accuse"><p>왕만복을 살해한 사람은 누구입니까?</p><div class="suspects">${choices}</div></section>`:
-    step===2?`<section class="exhibit"><p>사인과 마지막 생존 시각, 샤워실 출입 경위와 돈의 행방을 뒷받침하는 증거를 첨부하세요.</p>
+    step===2?`<section class="exhibit"><p>사인 1건, 마지막 생존 시각 1건, 샤워실 출입 경위 3건, 돈의 행방 3건을 고르세요.</p>
     <div class="row"><input id="report-search" type="search" aria-label="제출할 증거 검색" placeholder="번호, 장소, 내용으로 검색">
     ${btn('only',onlySelected?'전체 보기':'선택만 보기','','aria-pressed="'+onlySelected+'"')}</div>
     <div id="exhibits">${exhibitRows()}</div></section>`:
     '<section class="review"><h3>지목한 사람　'+name+'</h3>'+join(picked.map(i=>btn('read:'+i,code(i)+'　'+ev(i).n+icon('next'),'line')))+'</section>'
   return `<div class="verdict"><h2>0${step}　${heading}</h2>${body}
-    <div class="submit"><strong role="status">${verdict}</strong><b>${name}　 증거 ${picked.length}건</b>
+    <div class="submit"><strong role="status">${verdict}</strong><b>${name}　 증거 ${picked.length} / ${exhibitLimit}건</b>
     ${step===3?btn('submit','보고서 제출','primary'):btn('advance',(step===1?'근거 선택':'작성 내용 검토')+icon('next'),'primary',!suspect||step===2&&!picked.length?'disabled':'')}</div></div>`
 }
 function submit(){
-  const tests=[
-    [[49],'목에 남은 두 종류의 흔적을 구별할 감정 결과가 필요합니다.'],
-    [[62],'마지막으로 왕만복이 살아 있는 모습이 담긴 자료를 첨부하세요.'],
-    [[11,13,2],'복도 출입 순서와 마지막 왕복 시간, 샤워실 안의 거리를 함께 짚어 보세요.'],
-    [[61,63,54],'돈을 다 갚았다는 기록과 실제 이체일, 아들에게 그 사실을 알린 시각을 대조하세요.']
-  ]
-  verdict=tests.find(([ids])=>!ids.every(i=>picked.includes(i)))?.[1]||''
+  verdict=reportChecks.find(([ids])=>!ids.every(i=>picked.includes(i)))?.[1]||''
   if(!verdict){
     if(suspect===1){state.solved=true;save()}
     if(stage)return showStage(suspect)
@@ -1135,6 +1136,10 @@ function act(command){
   if(a==='only'){onlySelected=!onlySelected;return openPanel('report')}
   if(a==='suspect'||a==='pick'){
     if(a==='suspect')suspect=id
+    else if(!picked.includes(id)&&picked.length>=exhibitLimit){
+      $('.submit [role=status]').textContent='다른 증거를 넣으려면 선택한 증거를 하나 빼세요.'
+      return
+    }
     else picked=picked.includes(id)?picked.filter(i=>i!==id):[...picked,id]
     verdict=''
     const scroll=$('#exhibits')?.scrollTop

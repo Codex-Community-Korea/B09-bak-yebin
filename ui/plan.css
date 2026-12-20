@@ -36,16 +36,18 @@ dialog.tablet[data-page=map]{
 .plan .destination small{font:600 1.23cqw/1.3 var(--name-font)}
 .plan .destination em{font:1.08cqw/1.2 var(--game-font);padding:0;background:none;color:#5a5346}
 .plan .destination:disabled{opacity:1}
-.plan .destination:disabled:not(.current){background:#aba99526;color:#5d625c}
+.plan .destination[aria-pressed=false]{background:#aba99526;color:#5d625c}
 .plan .destination.current{background:#be562514;color:#872b1b}
-.plan button.destination:is(:hover,:focus-visible):enabled{
+.plan button.destination:is(:hover,:focus-visible,[aria-pressed=true]):enabled{
   background:#de9b382e;color:#862d1c;box-shadow:inset 0 0 0 2px #903320a6;transform:none
 }
 .plan-key{border-top:1px solid #465755;gap:2.4cqw;padding:0 2cqw;font:1.22cqw var(--game-font)}
 .plan-key strong{color:#8b301f;display:flex;align-items:center;gap:.75cqw}
 .plan-key strong:before{content:'';width:.67cqw;height:.67cqw;border-radius:50%;background:currentColor;outline:1px solid;outline-offset:2px}
 .plan-key span:nth-of-type(2):before{content:'';width:1.5cqw;height:.9cqw;margin-right:.6cqw;border:1px solid #75847b;background:repeating-linear-gradient(45deg,#adb9ad 0 1px,transparent 1px 4px)}
-.plan-key span:last-child{margin-left:auto;font-size:1.13cqw}
+.plan-key [role=status]{margin-left:auto;font-size:1.24cqw}
+.plan-key .via-hall{font-size:1.3cqw;min-height:3cqw;padding:0 1cqw;margin-left:-1.3cqw;background:#22534d;color:white}
+.plan-key .via-hall:hover:not(:disabled){background:#163d39}
 /* Match the two creases printed on the drawing. */
 #modal.folding{overflow:visible;background:none;box-shadow:none}
 .folding>.blueprint{opacity:0}
