@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" fill="none" stroke="#44595a" stroke-width="1">
+  <defs>
+    <pattern id="closed" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#d8d8cb" stroke="none"/>
+      <path d="M-1-1 7 7M-1 5 1 7M5-1 7 1" stroke="#b2b9ae" stroke-width=".65"/>
+    </pattern>
+    <g id="door">
+      <path d="M0 0V-30" stroke-width="2"/>
+      <path d="M0-30A30 30 0 0 1 30 0" stroke-width=".8"/>
+    </g>
+    <g id="window">
+      <rect x="0" y="-2.5" width="43" height="5" fill="#f6f2df"/>
+      <path d="M0 0H43M9-2V2M22-2V2M34-2V2"/>
+    </g>
+    <g id="locker">
+      <rect width="17" height="15" fill="#dce0d6"/>
+      <path d="M0 0 17 15M0 15 17 0" stroke-width=".5"/>
+    </g>
+    <g id="shelf">
+      <use href="#locker"/><use href="#locker" x="17"/><use href="#locker" x="34"/><use href="#locker" x="51"/>
+    </g>
+    <g id="bed">
+      <rect width="26" height="55" rx="2" fill="#d8ddd2"/>
+      <rect width="21" height="11" x="2.5" y="3" rx="2.5" fill="#faf5e5"/>
+      <path d="M0 17H26M4 19V51H22V19" stroke-width=".6"/>
+    </g>
+    <g id="sink">
+      <rect width="27" height="14" rx="2" fill="#e0e5d8"/>
+      <rect width="21" height="9" x="3" y="2.5" rx="3" fill="#f8f4e6"/>
+      <path d="M13.5 0V6" stroke-width="2"/>
+    </g>
+    <g id="chair">
+      <rect x="-6" y="-6" width="12" height="11" rx="2" fill="#d7dace"/>
+      <path d="M-6 3H6" stroke-width="2"/>
+    </g>
+    <g id="desk">
+      <rect width="47" height="21" rx="1" fill="#dfe2d5"/>
+      <path d="M7 5H16V17H7ZM8 8H15M8 11H15" stroke-width=".7"/>
+      <use href="#chair" x="23" y="32"/>
+    </g>
+    <g id="shower">
+      <path d="M0 0V13M-6 25-2 18M0 25V18M6 25 2 18"/>
+      <circle cy="14" r="3.5" fill="#f8f5e6"/>
+    </g>
+    <g id="pot">
+      <circle r="15" fill="#d7dbce"/><circle r="12" fill="#f9f4e6"/>
+      <path d="M-9 0H9M-4-2H4V2H-4Z"/>
+    </g>
+    <g id="court">
+      <path d="M9 0V18A81 81 0 0 0 171 18V0M57 0V71H123V0"/>
+      <circle cx="90" cy="71" r="21"/>
+      <path d="M75 15H105" stroke-width="2"/>
+      <circle cx="90" cy="20" r="4"/>
+    </g>
+    <g id="bench">
+      <path d="M0 0H72V11H0ZM0 4H72M0 8H72M5-2V13M67-2V13"/>
+    </g>
+  </defs>
+  <!-- A-01. One metre occupies 25 drawing units. -->
+  <path fill="#e4e7d7" d="M20 30H295V570H20Z"/>
+  <path fill="#d1e1d9" stroke="none" d="M295 188H320V170H970V250H625V475H823V533H545V250H320V235H295Z"/>
+  <path fill="#f8f4e6" stroke="none" d="M320 30H970V170H320ZM345 340H545V533H345ZM625 340H770V475H625ZM823 380H970V570H823Z"/>
+  <path fill="url(#closed)" d="M320 250H545V340H320ZM625 250H970V340H625Z"/>
+  <!-- Exercise yard -->
+  <path stroke-width="2" d="M295 188V30H20V570H295V235M295 188H320M295 235H320"/>
+  <path stroke-width="4" stroke-dasharray="3 28" d="M295 188V30H20V570H295V235"/>
+  <rect x="32" y="50" width="27" height="500" rx="10" fill="#f7f5e7"/>
+  <path d="M38 60V540M53 60V540M59 51H67M59 300H67M59 548H67"/>
+  <path stroke-dasharray="1 24" stroke-width="6" d="M61 51V549"/>
+  <g stroke="#83988b">
+    <path d="M91 136H271V481H91ZM91 309H154M208 309H271"/>
+    <circle cx="181" cy="309" r="27"/>
+    <use href="#court" x="91" y="136"/><use href="#court" transform="translate(91 481) scale(1 -1)"/>
+  </g>
+  <rect x="111" y="47" width="97" height="63"/>
+  <path d="M111 47 208 110M111 110 208 47" stroke-dasharray="3 3" opacity=".5"/>
+  <use href="#bench" x="123" y="55"/><use href="#chair" x="139" y="94"/>
+  <use href="#desk" x="230" y="55"/><use href="#sink" x="105" y="519"/>
+  <use href="#shelf" x="204" y="516"/>
+  <!-- Exterior walls, cell block, connecting corridor and side building -->
+  <g stroke="#243c40" stroke-width="5" stroke-linecap="square">
+    <path d="M320 185V30H970V340H625M320 237V340H545M430 30V170M610 30V170M745 30V170"/>
+    <path d="M320 170H333M367 170H555M589 170H688M722 170H878M912 170H970M320 250H545V460M545 480V533H770M625 250V386M625 420V475H770V340"/>
+    <path d="M345 340V533H545M823 488V380H970V570H823V522"/>
+    <path d="M432 250V340M740 250V340M855 250V340" stroke-width="3"/>
+  </g>
+  <path d="M770 475H823M770 533H823M545 280H625M545 276H625M320 188V235M295 188V235" stroke-width="1.4"/>
+  <path d="M770 475V533" stroke-dasharray="3 2"/>
+  <path d="M550 278H620" stroke-width="7" stroke-dasharray="1.4 6"/>
+  <use href="#door" x="335" y="170"/><use href="#door" x="557" y="170"/>
+  <use href="#door" x="690" y="170"/><use href="#door" x="880" y="170"/>
+  <use href="#door" transform="translate(545 478) rotate(-90)"/>
+  <use href="#door" transform="translate(625 418) rotate(-90) scale(1 -1)"/>
+  <use href="#door" transform="translate(823 520) rotate(-90) scale(1 -1)"/>
+  <use href="#window" x="340" y="30"/><use href="#window" x="470" y="30"/><use href="#window" x="513" y="30"/>
+  <use href="#window" x="643" y="30"/><use href="#window" x="777" y="30"/><use href="#window" x="898" y="30"/>
+  <use href="#window" transform="translate(345 370) rotate(90)"/><use href="#window" transform="translate(345 454) rotate(90)"/>
+  <use href="#window" x="423" y="533"/><use href="#window" x="466" y="533"/>
+  <use href="#window" transform="translate(770 366) rotate(90)"/><use href="#window" transform="translate(970 401) rotate(90)"/>
+  <use href="#window" transform="translate(970 492) rotate(90)"/><use href="#window" x="868" y="570"/>
+  <use href="#window" x="333" y="250"/><use href="#window" x="446" y="250"/><use href="#window" x="638" y="250"/>
+  <use href="#window" x="753" y="250"/><use href="#window" x="914" y="250"/>
+  <!-- Fixtures -->
+  <use href="#bed" transform="translate(333 68) rotate(-90)"/>
+  <use href="#sink" x="396" y="61"/><path d="M393 30V52M393 81H430M477 30V94M430 94H451" stroke-width="2"/>
+  <use href="#sink" x="440" y="65"/><use href="#shelf" x="491" y="39"/>
+  <rect x="482" y="127" width="63" height="22" fill="#e4e5da"/><rect x="521" y="129" width="18" height="18" fill="url(#closed)"/>
+  <use href="#shelf" x="621" y="40"/><use href="#desk" x="628" y="125"/>
+  <path d="M748 33H967V66H748Z" stroke="none" fill="#dae7df"/>
+  <use href="#shower" x="761" y="36"/><use href="#shower" x="785" y="36"/><use href="#shower" x="809" y="36"/><use href="#shower" x="833" y="36"/>
+  <use href="#sink" x="865" y="40"/><use href="#shelf" x="893" y="40"/>
+  <path d="M862 170V118H889" stroke-width="4" stroke="#243c40"/>
+  <use href="#bench" transform="translate(959 85) rotate(90)"/><use href="#bench" x="855" y="231"/>
+  <use href="#bed" x="359" y="356"/><use href="#bed" x="398" y="356"/><use href="#bed" x="359" y="461"/>
+  <use href="#sink" x="446" y="352"/><use href="#shelf" x="475" y="352"/><use href="#desk" x="445" y="486"/>
+  <use href="#shelf" x="642" y="350"/><use href="#desk" x="640" y="433"/>
+  <use href="#desk" transform="translate(762 370) rotate(90)"/>
+  <use href="#pot" x="851" y="411"/><use href="#pot" x="888" y="411"/><use href="#pot" x="925" y="411"/>
+  <use href="#shelf" x="846" y="542"/><use href="#bench" transform="translate(958 432) rotate(90)"/>
+  <path d="M857 459H928V481H857ZM892 459V481"/>
+  <!-- Dimension strings and north arrow -->
+  <path d="M20 19H295M320 19H970M20 11V25M295 11V25M320 11V25M430 11V25M610 11V25M745 11V25M970 11V25M985 30V570M977 30H991M977 170H991M977 250H991M977 340H991M977 570H991" stroke-width=".8"/>
+  <g font-family="monospace" font-size="10" fill="#435756" text-anchor="middle" stroke="none">
+    <text x="158" y="14">11,000</text><text x="375" y="14">4,400</text><text x="520" y="14">7,200</text>
+    <text x="678" y="14">5,400</text><text x="859" y="14">9,000</text>
+    <g transform="translate(982 0) rotate(-90)">
+      <text x="-100">5,600</text><text x="-210">3,200</text><text x="-295">3,600</text><text x="-455">9,200</text>
+    </g>
+    <text x="798" y="381" font-size="14">N</text>
+  </g>
+  <path d="M798 388 788 422 798 416 808 422Z" stroke-width="1.5"/><path d="M798 388 788 422 798 416Z" fill="#243c40"/>
+</svg>

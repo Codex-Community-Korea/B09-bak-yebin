@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백암교도소 살인사건 | 인물</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#121917;color:#f0eee3;font:15px "Apple SD Gothic Neo",sans-serif}
+button{font:inherit;cursor:pointer;background:none;color:#f0eee3;border:0;padding:0}
+button:focus-visible{outline:3px solid #ffdc92;outline-offset:-4px}
+button:active{opacity:.8}
+#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:100dvh;gap:2px}
+#list button{overflow:hidden;position:relative;text-align:left;background:#283635}
+#list canvas{width:100%;height:100%;display:block;object-fit:cover}
+#list button:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 70%,#060c0da8)}
+#list button:hover:after{box-shadow:inset 0 0 0 2px #e0c18b}
+label{pointer-events:none;position:absolute;bottom:5%;left:6%;z-index:1;display:flex;gap:10px;align-items:baseline;text-shadow:0 1px 4px #0008}
+b{font:700 clamp(19px,1.6vw,28px) "AppleMyungjo",serif}
+small{font-size:14px;color:#e7e3d8}
+#inspect{height:100dvh;display:grid;grid-template-rows:1fr auto}
+#stage{min-height:0;min-width:0;position:relative;overflow:hidden}
+#stage canvas{position:absolute;inset:0;touch-action:none;cursor:grab;display:block}
+#stage canvas:active{cursor:grabbing}
+[hidden]{display:none!important}
+footer{display:flex;align-items:center;padding:10px 2vw;gap:6px;flex-wrap:wrap}
+footer button{padding:11px 14px;min-height:44px}
+footer button:hover{color:#f0eee3;background:#263533}
+footer button[aria-pressed=true]{color:#f1ca8b;box-shadow:inset 0 -2px #f1ca8b}
+#info{margin-right:auto;padding:0 12px;display:flex;align-items:center;gap:12px}
+#hint{position:absolute;z-index:1;bottom:18px;left:50%;transform:translateX(-50%);color:#e0e8e5;font-size:13px;white-space:nowrap;pointer-events:none}
+@media(max-aspect-ratio:1/1){
+  #list{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+  label{gap:6px;flex-wrap:wrap}
+  small{font-size:12px}
+}
+@media(max-width:860px){
+  #info{width:100%;padding:6px 10px}
+  footer{gap:0;justify-content:center}
+  footer button{padding:9px;font-size:14px}
+  #hint{bottom:8px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<main id="list" aria-label="백암교도소 인물"></main>
+<section id="inspect" hidden>
+<div id="stage"><div id="hint">드래그로 회전　휠로 확대</div></div>
+<footer>
+<div id="info" aria-live="polite"></div>
+<button id="smile" hidden>웃을 때</button>
+<button id="closeup">얼굴</button><button id="bust">상반신</button><button id="full">전신</button>
+<button id="reset">정면</button>
+<button id="all">전체 보기</button>
+</footer>
+</section>
+<script type="module" src="./view.js"></script>
+</html>

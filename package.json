@@ -1,0 +1,7 @@
+{
+  "name": "father-investigation",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test interview/test.mjs", "start": "node --env-file-if-exists=.env server.mjs" },
+  "dependencies": { "three": "0.170.0" }
+}

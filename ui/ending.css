@@ -1,0 +1,63 @@
+#modal.finale{
+  width:100vw;height:100dvh;overflow:hidden;background:#050b0e;color:var(--paper);
+  text-shadow:0 2px 5px #02090c;outline:none;transform:none;transition:opacity .2s var(--ease)
+}
+.finale::backdrop{background:#050b0e}
+.finale canvas,.finale .shade{position:absolute;inset:0;pointer-events:none}
+.finale .shade{
+  background:linear-gradient(#010507b5,transparent 21%,transparent 64%,#010609e6),radial-gradient(ellipse at center,transparent 43%,#00080c99)
+}
+#modal.finale button{background:none;color:inherit;font-weight:400;border-radius:0}
+#modal.finale button:focus-visible{outline:2px solid var(--warm)}
+.finale section,.finale>.leave,.finale>.skip{display:none;position:absolute}
+.finale>.leave{top:3.5%;left:3%}
+.finale>.skip{bottom:4%;right:3%}
+.finale[data-shot=wide] .leave,.finale[data-shot=intro] .skip{display:flex}
+.finale[data-shot=wide] .cast-list,.finale[data-shot=close] .decision,.finale[data-shot=result] .outcome{display:block;animation:verdict-in .24s var(--ease)}
+@keyframes verdict-in{from{opacity:0;transform:translateY(5px)}}
+.finale .cast-list{inset:0;pointer-events:none;text-align:center}
+.finale .final-question{
+  position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  opacity:0;visibility:hidden;pointer-events:none
+}
+.finale:is([data-shot=question],[data-shot=rise],[data-shot=wide]) .final-question{
+  visibility:visible;opacity:1;transition:opacity .32s var(--ease)
+}
+.finale[data-shot=question] .final-question{pointer-events:auto}
+.finale .final-question::before{
+  content:"";position:absolute;inset:0;background:#02090eb8;opacity:0
+}
+.finale[data-shot=question] .final-question::before{opacity:1}
+.finale[data-shot=rise] .final-question::before{transition:opacity .72s ease-in-out}
+.finale .final-question h2{
+  font:normal min(3.8vw,7.3vh)/1.6 var(--game-font);white-space:nowrap;
+  color:#fff9eb;text-shadow:0 3px 8px #000;transform:translateY(-43.5dvh) scale(.42)
+}
+.finale[data-shot=question] .final-question h2{transform:translateY(0) scale(1)}
+.finale[data-shot=rise] .final-question h2{transition:transform .86s cubic-bezier(.55,0,.2,1)}
+.finale .final-question strong{font-weight:inherit;color:var(--warm)}
+.finale .candidate{position:absolute;top:23%;height:68%;translate:-50% 0;align-items:end}
+.finale .candidate span{font:clamp(21px,1.8vw,36px)/1.4 var(--game-font)}
+.finale .candidate small{display:block;color:#c4cbc5;font-size:clamp(14px,1.05vw,21px)}
+.finale .decision,.finale .outcome{left:12%;width:35%;top:50%;translate:0 -50%}
+.finale .alias{color:var(--warm);font-size:clamp(16px,1.3vw,26px)}
+.finale .identity{font-size:clamp(48px,5.2vw,110px);margin:.14em 0 .65em}
+.finale .outcome h2{font-size:clamp(28px,3vw,62px)}
+.finale .outcome p{font-size:clamp(17px,1.36vw,28px);margin:1.15em 0 2em}
+#modal.finale :is(.point,.continue){border-block:1px solid #e8cb93aa;padding:12px 8px;color:var(--warm);font-size:clamp(19px,1.56vw,32px)}
+#modal.finale .reconsider{display:flex;margin-top:14px;padding-left:8px;font-size:clamp(16px,1.18vw,26px)}
+@media(hover:hover) and (pointer:fine){
+  #modal.finale button:hover{color:var(--warm)}
+  #modal.finale :is(.point,.continue):hover{color:white;background:#e8cb931f}
+}
+@media(prefers-reduced-motion:reduce){
+  #modal.finale section{animation:none}
+  #modal.finale .final-question,#modal.finale .final-question::before,#modal.finale .final-question h2{transition:none}
+}
+
+.finale .shade:after{
+  content:"";position:absolute;inset:0;background:linear-gradient(90deg,#03090df2 0%,#03090d99 36%,transparent 62%);
+  opacity:0;transition:opacity .24s var(--ease)
+}
+.finale:is([data-shot=push],[data-shot=close],[data-shot=reveal],[data-shot=result]) .shade:after{opacity:1}
+
